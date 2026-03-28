@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frends Sticky Filters</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Sticky Filters</h1>
+        </header>
+        <main>
+            <div class="setting-row">
+                <div class="setting-info">
+                    <h2>Enable Feature</h2>
+                    <p>Keeps your list filters active when jumping between views.</p>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="toggleSwitch" checked>
+                    <span class="slider round"></span>
+                </label>
+            </div>
+            
+            <div class="action-row">
+                <button id="clearAllBtn" class="danger-btn">Clear Saved Filters</button>
+            </div>
+        </main>
+        <footer>
+            <small>Built for Frends iPaaS</small>
+        </footer>
+        
+        <div id="toast" class="toast"></div>
+    </div>
+    <script src="popup.js"></script>
+</body>
+</html>
