@@ -10,6 +10,14 @@ When navigating through the Frends UI, filters applied to the `Process List` and
 - **SPA Aware**: Built specifically to intercept Client-Side Routing.
 - **Toggle Switch**: A dedicated extension popup lets you quickly turn the stickiness on/off or clear all saved filters.
 
+### 2. Error Toast Auto-Collector
+When introducing a compilation error in a Process or Subprocess and clicking "Save" or "Validate", Frends produces error popups (toasts) that natively persist on the screen forever until manually resolved or dismissed. 
+This feature intelligently collects those errors into a dedicated "Error Collector" icon located next to the notification bell in the top navigation bar, and automatically dismisses the persistent popups. 
+
+- **Auto-dismiss**: Configurable timeout (3-15 seconds) to automatically dismiss error toasts.
+- **Overlay Panel**: Click the new warning icon in the navbar to open an overlay panel containing all errors from your current editing session.
+- **Copy Text**: One-click copy raw error text to your clipboard.
+
 ## Installation (Unpacked)
 
 1. Clone this repository to your local machine:
@@ -32,5 +40,9 @@ Please refer to the [SECURITY.md](SECURITY.md) file for more information.
 
 ## Developer Notes
 - **Manifest V3** compliant.
-- `background.js` leverages `chrome.tabs.onUpdated` for dynamic SPA event interception and real-time generation of Canvas icons.
-- `content.js` strictly isolates stored filter tokens by environment URL path to prevent unintended cross-contamination.
+- `background.js` leverages `chrome.tabs.onUpdated` for dynamic SPA event interception.
+- `content.js` isolates stored filter tokens by URL path.
+- `errorCollector.js` gracefully captures and intercepts React Toastify compilation errors avoiding visual clutter while building process data mapping inputs.
+
+### Important: For Developers & AI Agents
+If you are planning to contribute or build new features for this extension, you **MUST** read [ARCHITECTURE.md](ARCHITECTURE.md) first. It contains critical information about interacting with the Frends React SPA, dealing with complex `z-index` stacking modules (the Portal pattern), and guidelines for AI coding assistants (like Cursor, GitHub Copilot, and Antigravity).

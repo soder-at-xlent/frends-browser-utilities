@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Frends iPaaS Sticky Filters",
-  "version": "1.0",
-  "description": "Makes Process and Subprocess list filters stick across navigations in the Frends UI.",
+  "name": "Frends Chrome Utilities",
+  "version": "1.1",
+  "description": "A suite of utilities for the Frends UI.",
   "permissions": [
     "storage",
     "tabs"
@@ -19,14 +19,15 @@
         "*://*.frendsapp.com/*"
       ],
       "js": [
-        "content.js"
+        "content.js",
+        "errorCollector.js"
       ],
       "run_at": "document_end"
     }
   ],
   "action": {
     "default_popup": "popup/popup.html",
-    "default_title": "Frends Sticky Filters Settings",
+    "default_title": "Frends Utilities Settings",
     "default_icon": {
       "16": "icons/icon16_inactive.png",
       "48": "icons/icon48_inactive.png",

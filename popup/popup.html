@@ -2,25 +2,43 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Frends Sticky Filters</title>
+    <title>Frends Chrome Utilities</title>
     <link rel="stylesheet" href="popup.css">
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>Sticky Filters</h1>
+            <h1>Frends Utilities</h1>
         </header>
         <main>
             <div class="setting-row">
                 <div class="setting-info">
-                    <h2>Enable Feature</h2>
+                    <h2>Sticky Filters</h2>
                     <p>Keeps your list filters active when jumping between views.</p>
                 </div>
                 <label class="switch">
                     <input type="checkbox" id="toggleSwitch" checked>
                     <span class="slider round"></span>
                 </label>
+            </div>
+            
+            <div class="setting-row">
+                <div class="setting-info">
+                    <h2>Error Auto-Collector</h2>
+                    <p>Automatically save and dismiss editor error popups.</p>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="errorToggleSwitch" checked>
+                    <span class="slider round"></span>
+                </label>
+            </div>
+
+            <div class="setting-row slider-row" id="errorTimeoutRow">
+                <div class="setting-info">
+                    <h2>Auto-dismiss Delay (<span id="timeoutDisplay">2</span>s)</h2>
+                    <p>Time before an error popup is automatically closed.</p>
+                </div>
+                <input type="range" id="timeoutSlider" min="1" max="15" value="2" class="range-slider">
             </div>
             
             <div class="action-row">

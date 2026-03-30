@@ -1,17 +1,44 @@
 document.addEventListener('DOMContentLoaded', () => {
     const toggleSwitch = document.getElementById('toggleSwitch');
     const clearAllBtn = document.getElementById('clearAllBtn');
+    const errorToggleSwitch = document.getElementById('errorToggleSwitch');
+    const timeoutSlider = document.getElementById('timeoutSlider');
+    const timeoutDisplay = document.getElementById('timeoutDisplay');
+    const errorTimeoutRow = document.getElementById('errorTimeoutRow');
 
-    // 1. Initialize the toggle state
-    chrome.storage.local.get(['stickyFiltersEnabled'], (data) => {
+    // 1. Initialize the states
+    chrome.storage.local.get(['stickyFiltersEnabled', 'errorCollectorEnabled', 'errorCollectorTimeout'], (data) => {
         // Defaults to true if not set
         toggleSwitch.checked = data.stickyFiltersEnabled !== false;
+        errorToggleSwitch.checked = data.errorCollectorEnabled !== false;
+        
+        timeoutSlider.value = data.errorCollectorTimeout || 2;
+        timeoutDisplay.textContent = timeoutSlider.value;
+        
+        // Hide slider if feature disabled
+        errorTimeoutRow.style.opacity = errorToggleSwitch.checked ? '1' : '0.5';
+        timeoutSlider.disabled = !errorToggleSwitch.checked;
     });
 
     // 2. Handle toggle changes
     toggleSwitch.addEventListener('change', (e) => {
         const isEnabled = e.target.checked;
         chrome.storage.local.set({ 'stickyFiltersEnabled': isEnabled });
+    });
+
+    errorToggleSwitch.addEventListener('change', (e) => {
+        const isEnabled = e.target.checked;
+        chrome.storage.local.set({ 'errorCollectorEnabled': isEnabled });
+        errorTimeoutRow.style.opacity = isEnabled ? '1' : '0.5';
+        timeoutSlider.disabled = !isEnabled;
+    });
+
+    timeoutSlider.addEventListener('input', (e) => {
+        timeoutDisplay.textContent = e.target.value;
+    });
+
+    timeoutSlider.addEventListener('change', (e) => {
+        chrome.storage.local.set({ 'errorCollectorTimeout': parseInt(e.target.value) });
     });
 
     // 3. Handle clearing saved filters
