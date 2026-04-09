@@ -10,7 +10,7 @@ We adhere to a strict Zero-Egress rule for all Frends environment augmentations.
 - **NO cross-site tracking** mechanisms or external scripts are injected into Frends pages.
 
 ## Supported Versions
-Our extensions always strictly use Google Chrome's **Manifest V3** framework requirements. 
+Our extensions always strictly use the **Manifest V3** framework requirements supported by Chrome and Firefox. 
 - Service Workers replace persistent background scripts, releasing memory when idle.
 - Out-of-bounds remote-code execution (eval) is inherently unsupported.
 - Cross-origin fetches are strictly bounded, and explicitly omitted entirely from this implementation.

@@ -1,5 +1,4 @@
-// errorCollector.js
-console.log("Frends Error Collector Initialized");
+// errorCollector.js — Error Auto-Collector
 
 // State
 let collectedErrors = [];
@@ -7,7 +6,7 @@ let isErrorCollectorEnabled = true;
 let autoDismissTimeoutSec = 2;
 
 // Constants
-const EDITOR_PATHS = ['/process/edit/', '/subprocess/edit/'];
+const EDITOR_PATHS = ['/process/edit/', '/subprocess/edit/', '/process/draft/', '/subprocess/draft/'];
 const STOP_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M7.068.727c.243-.97 1.62-.97 1.864 0l.071.286a.96.96 0 0 0 1.622.434l.205-.211c.695-.719 1.888-.03 1.613.931l-.08.284a.96.96 0 0 0 1.187 1.187l.283-.081c.96-.275 1.65.918.931 1.613l-.211.205a.96.96 0 0 0 .434 1.622l.286.071c.97.243.97 1.62 0 1.864l-.286.071a.96.96 0 0 0-.434 1.622l.211.205c.719.695.03 1.888-.931 1.613l-.284-.08a.96.96 0 0 0-1.187 1.187l.081.283c.275.96-.918 1.65-1.613.931l-.205-.211a.96.96 0 0 0-1.622.434l-.071.286c-.243.97-1.62.97-1.864 0l-.071-.286a.96.96 0 0 0-1.622-.434l-.205.211c-.695.719-1.888.03-1.613-.931l.08-.284a.96.96 0 0 0-1.186-1.187l-.284.081c-.96.275-1.65-.918-.931-1.613l.211-.205a.96.96 0 0 0-.434-1.622l-.286-.071c-.97-.243-.97-1.62 0-1.864l.286-.071a.96.96 0 0 0 .434-1.622l-.211-.205c-.719-.695-.03-1.888.931-1.613l.284.08a.96.96 0 0 0 1.187-1.186l-.081-.284c-.275-.96.918-1.65 1.613-.931l.205.211a.96.96 0 0 0 1.622-.434l.071-.286zM12.973 8.5H8.25l-2.834 3.779A4.998 4.998 0 0 0 12.973 8.5zm0-1a4.998 4.998 0 0 0-7.557-3.779l2.834 3.78h4.723zM5.048 3.967c-.03.021-.058.043-.087.065l.087-.065zm-.431.355A4.984 4.984 0 0 0 3.002 8c0 1.455.622 2.765 1.615 3.678L7.375 8H4.617zM8 14a6 6 0 1 1 0-12 6 6 0 0 1 0 12z"/></svg>`;
 
 function isEditorPath(pathname) {
@@ -345,24 +344,23 @@ function isErrorToast(toast) {
 const observer = new MutationObserver((mutations) => {
     if (!isErrorCollectorEnabled || !isEditorPath(window.location.pathname)) return;
 
-    for (const mutation of mutations) {
-        for (const node of mutation.addedNodes) {
+    mutations.forEach(mutation => {
+        mutation.addedNodes.forEach(node => {
             if (node.nodeType === 1) {
                 if (node.classList && node.classList.contains('Toastify__toast')) {
                     if (isErrorToast(node) && !node.dataset.frendsTracked) {
                         handleNewErrorToast(node);
                     }
                 } else if (node.querySelectorAll) {
-                    const toasts = node.querySelectorAll('.Toastify__toast');
-                    toasts.forEach(t => {
+                    node.querySelectorAll('.Toastify__toast').forEach(t => {
                         if (isErrorToast(t) && !t.dataset.frendsTracked) {
                             handleNewErrorToast(t);
                         }
                     });
                 }
             }
-        }
-    }
+        });
+    });
 });
 
 function handleNewErrorToast(toast) {
@@ -396,13 +394,13 @@ function handleNewErrorToast(toast) {
             closeBtn.click();
         } else {
             // Find a button with aria-label="close"
-            const buttons = toast.querySelectorAll('button');
-            for (const b of buttons) {
-                if (b.getAttribute('aria-label') === 'close') {
+            let closed = false;
+            toast.querySelectorAll('button').forEach(b => {
+                if (!closed && b.getAttribute('aria-label') === 'close') {
                     b.click();
-                    break;
+                    closed = true;
                 }
-            }
+            });
         }
     }, autoDismissTimeoutSec * 1000);
 }

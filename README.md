@@ -1,13 +1,14 @@
-# Frends Chrome Utilities
+# Frends Browser Utilities
 
-A suite of 100% client-side Chrome Extensions built to augment the [Frends iPaaS](https://frends.com/) web interface for enterprise solutions architectures.
+A suite of 100% client-side browser extensions built to augment the [Frends iPaaS](https://frends.com/) web interface for enterprise solutions architectures. Supports Chrome and Firefox.
 
 ## Features
 
 ### 1. Sticky Process Filters
-When navigating through the Frends UI, filters applied to the `Process List` and `Subprocess List` views are inherently dropped whenever you navigate into an editor and click "Back". This extension intelligently tracks and saves your filters to `chrome.storage.local`, perfectly restoring them without getting stuck in infinite redirect loops or improperly carrying over transient state (like `highlightProcess`).
+Persists filters independently per list view — Process List and Subprocess List each remember their own filters. When navigating between lists, the Frends SPA carries over query parameters from the previous view; this extension detects that and restores only the target list's own saved filters, preventing cross-contamination.
 
-- **SPA Aware**: Built specifically to intercept Client-Side Routing.
+- **Per-List Isolation**: Filters saved for Process List never leak to Subprocess List, and vice versa.
+- **Carried-Over Filter Stripping**: Filters inherited from SPA navigation between list views are automatically stripped.
 - **Toggle Switch**: A dedicated extension popup lets you quickly turn the stickiness on/off or clear all saved filters.
 
 ### 2. Error Toast Auto-Collector
@@ -20,13 +21,25 @@ This feature intelligently collects those errors into a dedicated "Error Collect
 
 ## Installation (Unpacked)
 
+A single `manifest.json` works for both Chrome and Firefox — no file swapping needed.
+
 1. Clone this repository to your local machine:
    ```bash
    git clone git@github.com:qconn-io/frends-chrome-utilities.git
    ```
+
+### Chrome
+
 2. Open Chrome and navigate to `chrome://extensions/`.
 3. Enable **Developer mode** in the top right.
 4. Click **Load unpacked** and select the cloned directory.
+
+### Firefox (120+)
+
+2. Open Firefox and navigate to `about:debugging#/runtime/this-firefox`.
+3. Click **Load Temporary Add-on** and select the `manifest.json` file in the cloned directory.
+
+> **Note:** Temporary add-ons are removed when Firefox closes. For persistent installation, the extension must be signed via [addons.mozilla.org](https://addons.mozilla.org/) or installed in Firefox Developer/Nightly with `xpinstall.signatures.required` set to `false`.
 
 ## Enterprise Security & Privacy
 
@@ -34,14 +47,14 @@ This extension complies with strict enterprise security policies and Frends Term
 - **100% Client-Side execution.**
 - **No Telemetry.**
 - **No External Data Transmission:** Absolute zero egress of tokens, tenant information, session cookies, or filter texts to any external server. 
-- All data is stored strictly in your browser's local sandbox (`chrome.storage.local`).
+- All data is stored strictly in your browser's local extension sandbox (`storage.local`).
 
 Please refer to the [SECURITY.md](SECURITY.md) file for more information.
 
 ## Developer Notes
 - **Manifest V3** compliant.
 - `background.js` leverages `chrome.tabs.onUpdated` for dynamic SPA event interception.
-- `content.js` isolates stored filter tokens by URL path.
+- `content.js` persists filters per list view using in-memory tracking to distinguish "just arrived" from "user is interacting", preventing carried-over filter contamination across list views. Transient parameters like `highlightProcess` are preserved during filter restoration.
 - `errorCollector.js` gracefully captures and intercepts React Toastify compilation errors avoiding visual clutter while building process data mapping inputs.
 
 ### Important: For Developers & AI Agents

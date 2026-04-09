@@ -1,8 +1,14 @@
 {
   "manifest_version": 3,
-  "name": "Frends Chrome Utilities",
-  "version": "1.1",
+  "name": "Frends Browser Utilities",
+  "version": "1.2",
   "description": "A suite of utilities for the Frends UI.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "frends-utilities@qconn.io",
+      "strict_min_version": "120.0"
+    }
+  },
   "permissions": [
     "storage",
     "tabs"
@@ -11,7 +17,8 @@
     "*://*.frendsapp.com/*"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
   },
   "content_scripts": [
     {

@@ -1,108 +1,108 @@
-// content.js
-console.log("Frends Sticky Filters Initialized");
+// content.js — Sticky Filters
 
-// Supported paths for sticky filters
-const PREFIXES = ['/process/list/', '/subprocess/list/'];
+// Matches exactly /Process/List/{group}/{group} or /SubProcess/List/{group}/{group}
+// but not sub-paths like /Process/List/Default/Default/instances
+const LIST_VIEW_PATTERN = /^\/(process|subprocess)\/list\/[^/]+\/[^/]+$/i;
 
 function isListViewPath(pathname) {
-    const p = pathname.toLowerCase();
-    return PREFIXES.some(prefix => p.includes(prefix));
+    return LIST_VIEW_PATTERN.test(pathname);
 }
 
-function checkUrl(urlStr) {
-    // Rely exclusively on Chrome's local storage which persists forever as per user request
-    chrome.storage.local.get(['stickyFiltersEnabled', 'frends_last_url'], (data) => {
-        // Toggle defaults to true
-        const isEnabled = data.stickyFiltersEnabled !== false; 
+// Track whether the user has interacted with filters on the current list
+// via SPA navigation (URL changes without full page reload).
+let currentListPath = null;
 
-        if (!isEnabled) {
+function checkUrl(urlStr, isPageLoad) {
+    chrome.storage.local.get(['stickyFiltersEnabled'], (data) => {
+        if (data.stickyFiltersEnabled === false) return;
+
+        const currentUrlObj = new URL(urlStr);
+        const currentPath = currentUrlObj.pathname;
+        const isList = isListViewPath(currentPath);
+
+        if (!isList) {
+            currentListPath = null;
             return;
         }
 
-        const currentUrl = urlStr;
-        const currentUrlObj = new URL(currentUrl);
-        const currentPath = currentUrlObj.pathname;
-        
-        const lastKnownUrlStr = data.frends_last_url || '';
-        let lastUrlObj = null;
-        if (lastKnownUrlStr) {
-            try { lastUrlObj = new URL(lastKnownUrlStr); } catch(e) {}
-        }
-        
-        const isList = isListViewPath(currentPath);
-        const wasList = lastUrlObj && isListViewPath(lastUrlObj.pathname);
+        const storageKey = 'frends_filters_' + currentPath;
+        const transientParams = ['highlightProcess'];
 
-        if (isList) {
-            // Key based on the exact path (e.g. /Process/List/Default/Default) to prevent cross-contamination
-            const storageKey = 'frends_filters_' + currentPath;
-
-            // Define known non-filter parameters that can appear even when filters are cleared
-            const transientParams = ['highlightProcess'];
-            
-            const currentParams = new URLSearchParams(currentUrlObj.search);
-            let hasActualFilters = false;
-            
-            // Check if the query string has ANY parameter that is not transient
-            for (const key of currentParams.keys()) {
-                if (!transientParams.includes(key)) {
-                    hasActualFilters = true;
-                    break;
-                }
+        const currentParams = new URLSearchParams(currentUrlObj.search);
+        let hasActualFilters = false;
+        currentParams.forEach((value, key) => {
+            if (!transientParams.includes(key)) {
+                hasActualFilters = true;
             }
+        });
 
+        const isOnSameList = currentListPath === currentPath;
+
+        if (isOnSameList) {
+            // User is interacting with this list (SPA filter change).
             if (hasActualFilters) {
-                // Save the latest actual filters (stripping out transient ones)
+                // Save the user's filters for this list
                 const filtersToSave = new URLSearchParams();
-                for (const [key, value] of currentParams.entries()) {
+                currentParams.forEach((value, key) => {
                     if (!transientParams.includes(key)) {
                         filtersToSave.set(key, value);
                     }
-                }
+                });
                 const obj = {};
                 obj[storageKey] = '?' + filtersToSave.toString();
                 chrome.storage.local.set(obj);
             } else {
-                // The URL has no actual filter parameters (might be empty or just have transient ones like highlightProcess).
-                if (wasList && currentPath === lastUrlObj.pathname) {
-                    // Scenario A: User was already on this specific list and cleared the parameters.
-                    chrome.storage.local.remove(storageKey);
-                } else {
-                    // Scenario B: User navigated from a different page (like an Editor).
-                    // Re-apply if we have saved filters.
-                    chrome.storage.local.get(storageKey, (savedData) => {
-                        const savedSearch = savedData[storageKey];
-                        if (savedSearch) {
-                            // Merge the saved filters with any current transient params
-                            const savedParamsObj = new URLSearchParams(savedSearch);
-                            const mergedParams = new URLSearchParams(currentUrlObj.search);
-                            
-                            for (const [key, value] of savedParamsObj.entries()) {
-                                mergedParams.set(key, value);
-                            }
-                            
-                            const finalSearchStr = '?' + mergedParams.toString();
-                            
-                            // Prevent infinite loops by checking equality
-                            if (currentUrlObj.search !== finalSearchStr) {
-                                window.location.replace(currentUrlObj.origin + currentPath + finalSearchStr);
-                            }
-                        }
-                    });
-                }
+                // User cleared filters on this list
+                chrome.storage.local.remove(storageKey);
             }
-        }
+        } else {
+            // Arriving at this list from elsewhere (page load, menu nav, editor back).
+            // Ignore whatever filters are in the URL — they may be carried over.
+            // Restore this list's own saved filters instead.
+            currentListPath = currentPath;
 
-        // Always update the tracker so we know the 'previous' state next time
-        chrome.storage.local.set({ 'frends_last_url': currentUrl });
+            // Collect any transient params from the current URL to preserve them
+            const currentTransient = new URLSearchParams();
+            currentParams.forEach((value, key) => {
+                if (transientParams.includes(key)) {
+                    currentTransient.set(key, value);
+                }
+            });
+
+            chrome.storage.local.get(storageKey, (savedData) => {
+                const savedSearch = savedData[storageKey];
+                const cleanUrl = currentUrlObj.origin + currentPath;
+
+                if (savedSearch) {
+                    // Merge saved filters with any transient params from the current URL
+                    const merged = new URLSearchParams(savedSearch);
+                    currentTransient.forEach((value, key) => {
+                        merged.set(key, value);
+                    });
+                    const targetUrl = cleanUrl + '?' + merged.toString();
+                    if (currentUrlObj.href !== targetUrl) {
+                        window.location.replace(targetUrl);
+                    }
+                } else if (hasActualFilters) {
+                    // No saved filters for this list — strip carried-over filters
+                    // but keep transient params
+                    if (currentTransient.toString()) {
+                        window.location.replace(cleanUrl + '?' + currentTransient.toString());
+                    } else {
+                        window.location.replace(cleanUrl);
+                    }
+                }
+            });
+        }
     });
 }
 
 // 1. Listen for background script SPA navigation events (e.g. History API updates)
 chrome.runtime.onMessage.addListener((message) => {
     if (message.action === "urlChanged" && message.url) {
-        checkUrl(message.url);
+        checkUrl(message.url, false);
     }
 });
 
 // 2. Initial Page Load check
-checkUrl(window.location.href);
+checkUrl(window.location.href, true);
